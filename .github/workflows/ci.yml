@@ -7,6 +7,11 @@ on:
   pull_request:
     branches: [main]
 
+# O padrao do repositorio da escrita ao token, porque o CD precisa publicar no
+# registry. O CI nao precisa de nada alem de ler o codigo, entao reduz aqui.
+permissions:
+  contents: read
+
 jobs:
   testes:
     name: Testes

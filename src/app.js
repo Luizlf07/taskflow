@@ -79,8 +79,29 @@ app.delete('/tasks/:id', async (req, res, next) => {
 });
 
 // Transforma os erros das regras de negocio na resposta HTTP correspondente.
-app.use((error, req, res, next) => {
-  res.status(error.statusCode || 500).json({ erro: error.message });
+app.use((error, req, res, next) => { // eslint-disable-line no-unused-vars
+  const status = error.statusCode || 500;
+
+  // Erros de negocio (ValidationError, NotFoundError) carregam statusCode e
+  // tem mensagem escrita para o usuario: podem ser devolvidas.
+  if (status !== 500) {
+    return res.status(status).json({ erro: error.message });
+  }
+
+  // Qualquer outro erro e inesperado. A mensagem pode conter detalhe interno
+  // — nome de tabela, trecho de SQL, string de conexao — entao ela vai para o
+  // log do servidor e o cliente recebe uma resposta generica.
+  console.error(
+    JSON.stringify({
+      nivel: 'error',
+      hora: new Date().toISOString(),
+      caminho: req.originalUrl,
+      erro: error.message,
+      pilha: error.stack,
+    }),
+  );
+
+  return res.status(500).json({ erro: 'Erro interno no servidor.' });
 });
 
 module.exports = app;

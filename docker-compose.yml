@@ -2,7 +2,7 @@
 # Um unico comando levanta o ambiente inteiro: docker compose up
 #
 #   aplicacao  http://localhost:3000
-#   Grafana    http://localhost:3001  (usuario e senha: admin)
+#   Grafana    http://localhost:3001  (credenciais definidas no .env)
 #   Prometheus http://localhost:9090
 
 services:
@@ -55,7 +55,9 @@ services:
     image: grafana/grafana:11.4.0
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      # Sem valor padrao de proposito: subir o painel com admin/admin seria
+      # deixar uma credencial conhecida em pe.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?defina GRAFANA_PASSWORD no arquivo .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - ./observabilidade/grafana/provisioning:/etc/grafana/provisioning:ro

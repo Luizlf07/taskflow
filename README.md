@@ -381,7 +381,7 @@ problema que a Integração Contínua existe para resolver.
 | Regra | Efeito |
 | --- | --- |
 | Pull Request obrigatório | Ninguém dá push direto na `main` |
-| Status check `Testes` obrigatório | Nada entra com o pipeline vermelho |
+| Status checks obrigatórios: `Testes`, `Varredura de seguranca`, `Build e varredura da imagem`, `Analise estatica` | Nada entra com teste quebrado **nem com vulnerabilidade pendente** |
 | Branch atualizado antes do merge | O código é testado contra a `main` atual |
 | Force push bloqueado | O histórico da `main` não é reescrito |
 | Exclusão da branch bloqueada | A `main` não pode ser apagada |
@@ -426,6 +426,9 @@ próxima versão semântica a partir dos tipos de commit.
 | 6 | Imagem base ficar desatualizada | Alta | Médio | Varredura semanal do CodeQL e Trivy a cada build; atualização manual |
 | 7 | Explosão de cardinalidade no Prometheus | Média | Médio | Rótulo de rota usa o padrão e não o id |
 | 8 | Indisponibilidade sem ninguém perceber | Média | Alto | Dashboard com erros e latência. **Não há alerta automático** — limitação conhecida |
+| 9 | Vazamento de detalhe interno em mensagem de erro | Média | Médio | Erro 500 devolve mensagem genérica; o detalhe vai só para o log do servidor, com teste cobrindo |
+| 10 | `/metrics` acessível sem autenticação | Alta | Baixo | Exposto de propósito neste projeto, para a demonstração. Em produção ficaria restrito à rede interna — **limitação conhecida** |
+| 11 | Varredura de segurança falhar sem bloquear o merge | Alta | Alto | Os quatro checks são obrigatórios na regra de proteção, não apenas o de testes |
 
 As duas limitações marcadas são conscientes: backup de banco e alertas são
 trabalho real que não cabia no escopo da disciplina. Estão registrados aqui

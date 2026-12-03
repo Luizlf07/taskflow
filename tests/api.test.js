@@ -86,6 +86,34 @@ describe('API de tarefas', () => {
     expect(resposta.text).toMatch(/TaskFlow/);
   });
 
+  describe('tratamento de erros', () => {
+    it('nao vaza detalhe interno quando ocorre um erro inesperado', async () => {
+      const consultaOriginal = pool.query;
+      const silenciarLog = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      // Simula uma falha de infraestrutura: a mensagem carrega informacao que
+      // nao pode chegar ao cliente.
+      pool.query = async () => {
+        throw new Error('conexao recusada por servidor-interno-secreto:5432');
+      };
+
+      try {
+        const resposta = await request(app).get('/tasks').expect(500);
+
+        expect(resposta.body.erro).toBe('Erro interno no servidor.');
+        expect(JSON.stringify(resposta.body)).not.toMatch(/servidor-interno-secreto/);
+      } finally {
+        pool.query = consultaOriginal;
+        silenciarLog.mockRestore();
+      }
+    });
+
+    it('mostra a mensagem dos erros de negocio', async () => {
+      const resposta = await request(app).post('/tasks').send({ title: 'ab' }).expect(400);
+      expect(resposta.body.erro).toMatch(/pelo menos 3 caracteres/);
+    });
+  });
+
   describe('observabilidade', () => {
     it('GET /metrics expoe as metricas no formato do Prometheus', async () => {
       const resposta = await request(app).get('/metrics').expect(200);

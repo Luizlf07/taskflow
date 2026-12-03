@@ -1,5 +1,9 @@
-# Orquestracao local: sobe a aplicacao junto com sua dependencia (PostgreSQL).
+# Orquestracao local: sobe a aplicacao, o banco e a stack de observabilidade.
 # Um unico comando levanta o ambiente inteiro: docker compose up
+#
+#   aplicacao  http://localhost:3000
+#   Grafana    http://localhost:3001  (usuario e senha: admin)
+#   Prometheus http://localhost:9090
 
 services:
   banco:
@@ -30,5 +34,40 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Coleta as metricas que a aplicacao expoe em /metrics e guarda o historico.
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./observabilidade/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - dados-do-prometheus:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - aplicacao
+    restart: unless-stopped
+
+  # Desenha os paineis. Sobe ja com a fonte de dados e o dashboard carregados,
+  # sem ninguem precisar configurar nada pela interface.
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observabilidade/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observabilidade/grafana/dashboards:/etc/grafana/dashboards:ro
+      - dados-do-grafana:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
 volumes:
   dados-do-banco:
+  dados-do-prometheus:
+  dados-do-grafana:

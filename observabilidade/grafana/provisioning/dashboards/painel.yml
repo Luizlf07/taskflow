@@ -1,0 +1,12 @@
+# Carrega os paineis da pasta montada no contêiner, para que o Grafana suba
+# com o dashboard pronto.
+
+apiVersion: 1
+
+providers:
+  - name: taskflow
+    type: file
+    disableDeletion: true
+    options:
+      path: /etc/grafana/dashboards
+      foldersFromFilesStructure: false

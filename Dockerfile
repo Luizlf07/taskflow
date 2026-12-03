@@ -18,10 +18,22 @@ WORKDIR /app
 
 # Copia apenas o que a aplicacao precisa para rodar. As ferramentas de build e
 # os arquivos de teste nunca chegam na imagem final.
+# A imagem base acumula correcoes de seguranca pendentes entre uma
+# publicacao e outra. Esta linha aplica essas correcoes no build.
+RUN apk upgrade --no-cache
+
 COPY --from=dependencias /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
 COPY public ./public
+
+# A imagem de producao nao executa npm em momento algum: o CMD chama o node
+# diretamente, e o healthcheck tambem. Remover o npm elimina as
+# vulnerabilidades que vem nas bibliotecas que ele empacota (node-tar, entre
+# outras) e reduz a superficie de ataque, sem afetar a aplicacao.
+RUN rm -rf /usr/local/lib/node_modules/npm \
+           /usr/local/bin/npm \
+           /usr/local/bin/npx
 
 # A imagem oficial do Node ja traz o usuario "node". Rodar como usuario comum
 # em vez de root limita o estrago em caso de invasao do contêiner.

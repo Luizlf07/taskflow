@@ -1,0 +1,13 @@
+# Coleta de metricas da aplicacao. O Prometheus consulta o endpoint /metrics
+# a cada 15 segundos e guarda as series temporais que o Grafana desenha.
+
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: taskflow
+    metrics_path: /metrics
+    static_configs:
+      # "aplicacao" e o nome do servico no docker-compose; o Docker resolve
+      # esse nome dentro da rede dos contêineres.
+      - targets: ['aplicacao:3000']

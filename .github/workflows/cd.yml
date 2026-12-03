@@ -61,7 +61,29 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,prefix=sha-
 
-      - name: Construir e publicar
+      # A imagem e construida e carregada localmente primeiro. So vai para o
+      # registry depois de passar na varredura: nada publicado sem ser
+      # verificado.
+      - name: Construir a imagem
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: taskflow:verificacao
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Varrer a imagem (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: taskflow:verificacao
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
+      - name: Publicar a imagem
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -69,7 +91,6 @@ jobs:
           tags: ${{ steps.etiquetas.outputs.tags }}
           labels: ${{ steps.etiquetas.outputs.labels }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
 
   homologacao:
     name: Deploy em homologacao

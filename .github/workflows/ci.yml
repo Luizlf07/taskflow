@@ -7,6 +7,11 @@ on:
   pull_request:
     branches: [main]
 
+# O padrao do repositorio da escrita ao token, porque o CD precisa publicar no
+# registry. O CI nao precisa de nada alem de ler o codigo, entao reduz aqui.
+permissions:
+  contents: read
+
 jobs:
   testes:
     name: Testes
@@ -48,8 +53,32 @@ jobs:
       - name: Rodar os testes
         run: npm test
 
+  seguranca:
+    name: Varredura de seguranca
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v4
+
+      # Varre o package-lock.json em busca de dependencias com vulnerabilidade
+      # conhecida, e o codigo em busca de credencial esquecida.
+      #
+      # Politica: reprova apenas o que tem correcao disponivel (ignore-unfixed).
+      # Vulnerabilidade sem patch nao se resolve com build vermelho, e um
+      # pipeline que vive vermelho deixa de ser lido.
+      - name: Varrer dependencias e segredos (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scanners: vuln,secret
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
   imagem:
-    name: Build da imagem
+    name: Build e varredura da imagem
     runs-on: ubuntu-latest
 
     steps:
@@ -68,5 +97,18 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: taskflow:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Varre o sistema de arquivos da imagem pronta: pega o que veio da imagem
+      # base, e nao so das dependencias do projeto.
+      - name: Varrer a imagem (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: taskflow:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table

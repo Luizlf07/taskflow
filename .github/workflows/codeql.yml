@@ -1,0 +1,38 @@
+name: CodeQL
+
+# Analise estatica do codigo (SAST). Diferente do Trivy, que procura
+# vulnerabilidade conhecida em dependencia, o CodeQL procura defeito no codigo
+# que nos escrevemos: injecao de SQL, caminho de arquivo nao sanitizado,
+# dado do usuario chegando onde nao devia.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Uma varredura semanal pega regra nova publicada depois do ultimo commit.
+  schedule:
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analise:
+    name: Analise estatica
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v4
+
+      - name: Preparar o CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+
+      - name: Analisar
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript

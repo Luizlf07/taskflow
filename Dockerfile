@@ -18,6 +18,10 @@ WORKDIR /app
 
 # Copia apenas o que a aplicacao precisa para rodar. As ferramentas de build e
 # os arquivos de teste nunca chegam na imagem final.
+# A imagem base acumula correcoes de seguranca pendentes entre uma
+# publicacao e outra. Esta linha aplica essas correcoes no build.
+RUN apk upgrade --no-cache
+
 COPY --from=dependencias /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src

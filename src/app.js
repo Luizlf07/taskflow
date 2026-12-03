@@ -4,12 +4,28 @@ const path = require('node:path');
 const express = require('express');
 const tasks = require('./tasks');
 const { pool } = require('./db');
+const { registro, metricas, logs } = require('./observabilidade');
 
 const app = express();
 app.use(express.json());
 
+// Observabilidade antes das rotas, para que toda requisicao seja medida e
+// registrada, inclusive as que terminam em erro.
+app.use(logs);
+app.use(metricas);
+
 // Interface de interacao: pagina unica servida pela propria aplicacao.
 app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// Endpoint lido pelo Prometheus a cada 15 segundos.
+app.get('/metrics', async (req, res, next) => {
+  try {
+    res.set('Content-Type', registro.contentType);
+    res.end(await registro.metrics());
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Usado pelo healthcheck do contêiner e pelo teste de fumaca do deploy.
 app.get('/health', async (req, res) => {

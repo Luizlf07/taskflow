@@ -85,4 +85,42 @@ describe('API de tarefas', () => {
     const resposta = await request(app).get('/').expect(200);
     expect(resposta.text).toMatch(/TaskFlow/);
   });
+
+  describe('observabilidade', () => {
+    it('GET /metrics expoe as metricas no formato do Prometheus', async () => {
+      const resposta = await request(app).get('/metrics').expect(200);
+
+      expect(resposta.headers['content-type']).toMatch(/text\/plain/);
+      // Metricas de processo, que atendem o painel de consumo de recursos.
+      expect(resposta.text).toMatch(/process_resident_memory_bytes/);
+      expect(resposta.text).toMatch(/process_cpu_seconds_total/);
+    });
+
+    it('conta as requisicoes e mede a duracao por rota', async () => {
+      await request(app).post('/tasks').send({ title: 'Tarefa observada' });
+      await request(app).get('/tasks');
+
+      const resposta = await request(app).get('/metrics').expect(200);
+
+      expect(resposta.text).toMatch(/http_requests_total\{.*rota="\/tasks".*\}/);
+      expect(resposta.text).toMatch(/http_request_duration_seconds_bucket/);
+    });
+
+    it('usa o padrao da rota e nao o id, para nao explodir a cardinalidade', async () => {
+      const criada = await request(app).post('/tasks').send({ title: 'Tarefa com id' });
+      await request(app).get(`/tasks/${criada.body.id}`);
+
+      const resposta = await request(app).get('/metrics').expect(200);
+
+      expect(resposta.text).toMatch(/rota="\/tasks\/:id"/);
+      expect(resposta.text).not.toMatch(new RegExp(`rota="/tasks/${criada.body.id}"`));
+    });
+
+    it('registra o status das respostas com erro', async () => {
+      await request(app).get('/tasks/99').expect(404);
+
+      const resposta = await request(app).get('/metrics').expect(200);
+      expect(resposta.text).toMatch(/http_requests_total\{.*status="404".*\}/);
+    });
+  });
 });

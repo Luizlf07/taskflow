@@ -75,7 +75,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Varrer a imagem (Trivy)
-        uses: aquasecurity/trivy-action@0.29.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: taskflow:verificacao
           severity: CRITICAL,HIGH

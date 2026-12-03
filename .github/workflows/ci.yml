@@ -63,7 +63,7 @@ jobs:
       # Vulnerabilidade sem patch nao se resolve com build vermelho, e um
       # pipeline que vive vermelho deixa de ser lido.
       - name: Varrer dependencias e segredos (Trivy)
-        uses: aquasecurity/trivy-action@0.29.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scanners: vuln,secret
@@ -100,7 +100,7 @@ jobs:
       # Varre o sistema de arquivos da imagem pronta: pega o que veio da imagem
       # base, e nao so das dependencias do projeto.
       - name: Varrer a imagem (Trivy)
-        uses: aquasecurity/trivy-action@0.29.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: taskflow:ci
           severity: CRITICAL,HIGH
